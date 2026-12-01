@@ -1,17 +1,16 @@
-# PR summary — issue #59: compaction audit
+# PR summary — issue #59: compaction audit and neat-core re-pin
 
 ## Summary
 
 Audited prediction, inference and creature loading for whole-creature
 compaction and for duplicated structural rewrites. There are none:
 `neat_ai_predict` loads a creature, compiles it unchanged through `neat-core`
-and activates it. Nothing here needs to move to the shared Rust compaction API,
-and under the parent's rule that "repositories that do not compact must not
-acquire new runtime compaction", this PR adds no code. This file is the audit
-record. The last step — re-pinning `neat-core` to the release that carries
-the additive API (stSoftwareAU/NEAT-AI-core#779) and re-running the
-compatibility checks against it — waits on that issue, which is still open.
-Part of #59.
+and activates it. Nothing here moves to the shared Rust compaction API, and
+under the parent's rule that "repositories that do not compact must not
+acquire new runtime compaction", no compaction call is added. Now that
+stSoftwareAU/NEAT-AI-core#779 is merged and released, `neat-core` is re-pinned
+from `v0.22.16` to the latest release, `v0.27.0`, and the full gate passes
+against it. Closes #59.
 
 ## Spec
 
@@ -19,7 +18,8 @@ Part of #59.
 
 - Stage 4K of stSoftwareAU/NEAT-AI-core#775 asks each consumer to replace its
   own compaction with the shared core API. When a repository has no compaction,
-  the issue says to record the evidence and add no code. That is the case here.
+  the issue says to record the evidence and add no code. That is the case here,
+  so the only code change is the dependency pin the issue asks for.
 
 ### Essential Design Decisions
 
@@ -27,28 +27,34 @@ Part of #59.
   identity is the SHA-256 of its file bytes (`src/engine.rs` `CreatureFile`),
   and every prediction is pinned to it. Compacting before activation would
   change what is activated without changing that identity.
-- The `neat-core` pin stays at `v0.22.16` for now. The parent's rollout
-  contract has stage 4 consumers "upgrade independently after the additive
-  release" and verify the resolved revisions and lockfiles. That release
-  (stSoftwareAU/NEAT-AI-core#779) does not exist yet, so the re-pin and the
-  compatibility re-check against it are deferred until it does.
+- `neat-core` moves to `v0.27.0`, the latest release, with
+  `cargo update -p neat-core`. Only that lockfile entry changed, and its
+  dependency list is the same.
+- `parity/parity.ts` keeps `@stsoftware/neat-ai` 7.0.48. It never compacts, so
+  the TypeScript adapter (stSoftwareAU/NEAT-AI#4196) is not needed. It is an
+  on-demand reference check, not a pin this issue covers.
 
 ### Undiscoverable Facts
 
-- stSoftwareAU/NEAT-AI-core#779 was still open on 2026-11-27 (latest
-  `neat-core` release `v0.23.16`). The finding that nothing here compacts does
-  not depend on it, but the issue's "merged and released" dependency and its
-  "latest compatible merged/released pins" step do.
-- The pinned `neat-core` `v0.22.16` does ship pruning modules
-  (`neat-core/src/prune_*.rs`). Neither entry point this repository calls
-  reaches them: `parse_creature_json` deserialises and checks the width, and
-  `compile_creature` checks the width and duplicate synapses, then builds the
-  network as given (`neat-core/src/creature.rs` at `v0.22.16`, lines 832 and
-  886).
+- stSoftwareAU/NEAT-AI-core#779 closed on 2026-12-01. Its PR (#840, merge
+  commit `d1019e5`) is an ancestor of `v0.27.0` (commit `b957a343`), and
+  `neat-core/src/lib.rs` there exports `compact_creature` and
+  `compact_creature_json`.
+- Between `v0.22.16` and `v0.27.0`, `neat-core/src/network.rs` (the activation
+  kernel) is byte-identical. `neat-core/src/creature.rs` changes only by an
+  added `input_wire_uuid` helper that `compile_creature` now calls. It produces
+  the same `input-{i}` key as before. Most of the other changes are in the
+  pruning and compaction modules, which this repository does not call.
+- The run identity includes `engineVersion` (`src/output.rs`), which
+  `build.rs` reads from `Cargo.lock`. Runs made on this head record `0.27.0`,
+  so an output directory that holds a `0.22.16` run counts as a different run.
+  The command reports it as occupied instead of reusing it.
 
 ## Evidence
 
-The change is documentation only (backend/CLI repository, no UI files).
+Backend/CLI repository; there are no UI files in the diff. The diff changes
+`Cargo.toml` (the `neat-core` pin) and `Cargo.lock` (the `neat-core` entry only),
+plus this record.
 
 Audit of every creature-handling path at the head:
 
@@ -59,7 +65,7 @@ Audit of every creature-handling path at the head:
 | `src/engine.rs` `Predictor::predict` / `activate_one` | `CompiledNetwork::activate_into` / `activate` per row | None |
 | Narrower creature than the archive | Feeds the full-width row; only the first `input` values reach input neurons | None. The creature is not extended or edited |
 | `src/archive.rs`, `src/output.rs`, `src/run.rs` | Read observations, write predictions and the manifest | Do not touch the creature's structure |
-| `parity/parity.ts` (TypeScript, on demand) | `Creature.fromJSON` then `creature.activate` from `@stsoftware/neat-ai` 7.0.48 | None. No compaction call, so no TS adapter (stSoftwareAU/NEAT-AI#4196) is needed |
+| `parity/parity.ts` (TypeScript, on demand) | `Creature.fromJSON` then `creature.activate` from `@stsoftware/neat-ai` 7.0.48 | None |
 | `benches/predict.rs`, `tests/` | Build fixture creatures and run them | None |
 
 How it was checked:
@@ -67,38 +73,32 @@ How it was checked:
 - `grep -rniE 'compact|prune|simplif|tidy|rewrite'` over `src/`, `tests/`,
   `parity/`, `benches/`, `build.rs`, `Cargo.toml` and `README.md` returns no
   hits.
-- Read `src/engine.rs` in full; read `parse_creature_json` and
-  `compile_creature` in `neat-core` `v0.22.16`.
+- Read `src/engine.rs` in full. Read `parse_creature_json` and
+  `compile_creature` in `neat-core` `v0.22.16`, and diffed `creature.rs`,
+  `network.rs` and `squash.rs` between `v0.22.16` and `v0.27.0`.
 
-Serialised-creature compatibility and score semantics are unchanged, because
-no source, manifest or lockfile changes. The existing parse and refusal tests
-(`src/engine.rs` `widthless_creatures_are_refused_on_parse`,
-`a_recurrent_creature_is_refused`, `a_wider_creature_is_refused`) and the
-bit-identity test (`bulk_is_bit_identical_to_single_record_activation`) still
-pass.
-
-## Acceptance Criteria
-
-- **missing** — Use latest compatible merged/released pins and normal
-  dependency sync — reason: stSoftwareAU/NEAT-AI-core#779 is not yet merged
-  or released, so there is no release carrying the additive API to pin to and
-  verify against.
+Serialised creatures and scores are unaffected by the re-pin. The existing
+tests listed under Test Plan pass on `v0.27.0`.
 
 ## Test Plan
 
-No tests added or changed; no code changed.
+No tests were added or changed. The existing tests cover the behaviour the
+re-pin could affect, and all ran on the final head against `neat-core`
+`v0.27.0`:
 
-- `cargo fmt --all -- --check`: passed.
-- `cargo clippy --quiet --locked --workspace --all-targets --all-features -- -D warnings`:
-  passed.
-- `cargo test -q --locked --workspace --all-features`: passed, 43 tests, 0
-  failed.
+- Parse and refusal: `src/engine.rs` `widthless_creatures_are_refused_on_parse`,
+  `a_recurrent_creature_is_refused`, `a_wider_creature_is_refused`.
+- Activation semantics: `bulk_is_bit_identical_to_single_record_activation`.
+- Engine provenance: `the_engine_version_is_resolved_from_the_lockfile`.
+- `./quality.sh < /dev/null`: passed, exit 0, "All quality checks passed."
+  It ran every stage: shell syntax, ShellCheck, script tests, spelling,
+  Markdown lint, workflow lint, fmt, clippy, compile check, tests,
+  documentation, `cargo deny` and `cargo audit`. `cargo-audit` v0.23.0 was
+  installed in the container for this run.
+- `cargo test -q --locked --workspace --all-features`: 43 passed.
 
-<!-- vibe-quality-gate-skipped reason="./quality.sh refused at its tool check: 'cargo-audit' is not installed in this worker container. Its fmt, clippy and test steps were run individually and passed; the remaining steps (cargo-audit, cargo deny, doc, script and lint steps) were not run here. CI runs the full set." -->
-
-What was not checked: the full `./quality.sh` (cargo-audit is missing in this
-container); `parity/run.sh` (on demand, needs a creature file and network
-access, and no activation code changed); a pin bump to a release that contains
-stSoftwareAU/NEAT-AI-core#779, which is still open.
+What was not checked: `parity/run.sh` (on demand; it needs a creature file and
+network access, and the activation kernel is unchanged between the two pins);
+`benches/predict.rs` (no timing comparison was taken, for the same reason).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

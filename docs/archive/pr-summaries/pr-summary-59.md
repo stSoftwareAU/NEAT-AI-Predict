@@ -18,7 +18,7 @@ released, `neat-core` is re-pinned from `v0.22.16` to the latest release,
 - Stage 4K of stSoftwareAU/NEAT-AI-core#775 asks each consumer to replace its
   own compaction with the shared core API. When a repository has no compaction,
   the issue says to record the evidence and add no code. That is the case here,
-  so the only code change is the dependency pin the issue asks for.
+  so the only shipped changes are the dependency pin and package patch bump.
 
 ### Essential Design Decisions
 
@@ -27,8 +27,9 @@ released, `neat-core` is re-pinned from `v0.22.16` to the latest release,
   and every prediction is pinned to it. Compacting before activation would
   change what is activated without changing that identity.
 - `neat-core` moves to `v0.27.0`, the latest release, with
-  `cargo update -p neat-core`. Only that lockfile entry changed, and its
-  dependency list is the same.
+  `cargo update -p neat-core`. Its dependency list is unchanged. The
+  `neat_ai_predict` patch version also moves to `0.2.1` so the fleet installer
+  rebuilds rather than skipping an existing `0.2.0` installation.
 - `parity/parity.ts` keeps `@stsoftware/neat-ai` 7.0.48. It never compacts, so
   the TypeScript adapter (stSoftwareAU/NEAT-AI#4196) is not needed. It is an
   on-demand reference check, not a pin this issue covers.
@@ -52,8 +53,8 @@ released, `neat-core` is re-pinned from `v0.22.16` to the latest release,
 ## Evidence
 
 Backend/CLI repository; there are no UI files in the diff. The diff changes
-`Cargo.toml` (the `neat-core` pin) and `Cargo.lock` (the `neat-core` entry
-only), plus this record.
+`Cargo.toml` and `Cargo.lock` (the `neat-core` pin and package patch
+version), plus this record.
 
 Audit of every creature-handling path at the head:
 

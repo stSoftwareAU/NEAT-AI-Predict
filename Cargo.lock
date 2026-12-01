@@ -221,8 +221,8 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "neat-core"
-version = "0.22.16"
-source = "git+https://github.com/stSoftwareAU/NEAT-AI-core?tag=v0.22.16#58b8842066d9a1b640c4ba9551074f4432fb891f"
+version = "0.27.0"
+source = "git+https://github.com/stSoftwareAU/NEAT-AI-core?tag=v0.27.0#b957a343cb97ef972739842798efb77e1f509c9b"
 dependencies = [
  "serde",
  "serde_json",

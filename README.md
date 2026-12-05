@@ -166,12 +166,20 @@ Fleet hosts do not run `cargo build` on every task.
 [`scripts/runlib.sh`](./scripts/runlib.sh) installs
 `~/.cargo/bin/neat_ai_predict`, stamps it with
 `~/.cargo/bin/.neat_ai_predict.version` — the crate semver, written last —
-prints the installed path on stdout, and removes `target/` after a successful
-install. A second run at the same crate version prints
+prints the installed path on stdout, and reclaims its owned build intermediates
+after success or failure. A second run at the same crate version prints
 `[neat_ai_predict] already installed v<x>` on stderr and runs no cargo command
-at all. A failed install keeps `target/` and leaves the previously installed
-binary and its stamp untouched. Delete the stamp to force a rebuild; there is
+at all. A failed install leaves the previously installed binary and its stamp
+untouched. Delete the stamp to force a rebuild; there is
 no force flag.
+
+`quality.sh` and `parity/run.sh` use the same canonical
+`scripts/cargo-build-cleanup.sh` lifecycle wrapper. Default builds use isolated,
+locked checkout-local targets; parity retains its executable until comparison
+finishes. Caller-provided Cargo targets and configured shared caches are kept,
+with the reason logged. A later safe run reclaims bounded abandoned owned output;
+active builds, installed binaries, toolchains and data are preserved. Direct
+operator `cargo` commands remain operator-owned and are not swept automatically.
 
 That file is **not** this repository's to edit. It is copied byte-for-byte
 from `scripts/runlib.sh` on

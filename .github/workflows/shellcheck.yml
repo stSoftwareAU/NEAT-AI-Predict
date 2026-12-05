@@ -63,3 +63,5 @@ jobs:
         run: ./scripts/test-cargo-update-quarantined.sh
       - name: Every quality.sh script test runs in a PR workflow (issue #32)
         run: ./scripts/test-ci-script-tests.sh
+      - name: Owned Cargo build lifecycle (issue 65)
+        run: ./scripts/test-build-cleanup-entrypoints.sh

@@ -1,6 +1,6 @@
 [package]
 name = "neat_ai_predict"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 rust-version = "1.99"
 license = "Apache-2.0"
@@ -24,7 +24,7 @@ clap = { version = "4", features = ["derive"] }
 # as a wildcard); its git source is allowed in deny.toml. Rows are activated
 # with the scalar kernel and parallelised here, so neat-core's own `parallel`
 # feature is not needed.
-neat-core = { version = "0.27", git = "https://github.com/stSoftwareAU/NEAT-AI-core", tag = "v0.27.0" }
+neat-core = { version = "0.30", git = "https://github.com/stSoftwareAU/NEAT-AI-core", tag = "v0.30.2" }
 serde = { version = "1", features = ["derive"] }
 # `float_roundtrip`: exact float parsing, as neat-core requires for creature
 # weights; enabling it here keeps one serde_json configuration in the graph.

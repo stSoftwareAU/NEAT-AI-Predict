@@ -7,6 +7,10 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
+repo_root="$(pwd -P)"
+if [[ "${NEAT_CARGO_CLEANUP_ROOT:-}" != "$repo_root" ]]; then
+  exec bash "$repo_root/scripts/cargo-build-cleanup.sh" "$repo_root" -- bash "$repo_root/quality.sh" "$@"
+fi
 
 # Replace `.cargo/config.toml` rustflags (host-tuned `target-cpu=native`) so
 # local results match CI, and fail on every warning.
@@ -40,6 +44,9 @@ done < <(git ls-files '*.sh')
 
 step "ShellCheck"
 git ls-files -z '*.sh' | xargs -0 shellcheck -x --severity=style
+
+step "Owned Cargo build lifecycle"
+./scripts/test-build-cleanup-entrypoints.sh
 
 step "Script tests"
 ./scripts/test-cargo-update-quarantined.sh

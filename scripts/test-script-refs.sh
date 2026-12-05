@@ -25,11 +25,16 @@ script_refs() {
   local dir
   dir="$(cd "$(dirname "$file")" && pwd)"
 
-  local line_no=0 line
+  local line_no=0 line source_hint=""
   while IFS= read -r line || [[ -n "$line" ]]; do
     line_no=$((line_no + 1))
 
-    # Ignore comment lines.
+    # ShellCheck paths make dynamic source expressions statically checkable.
+    # Keep the hint across an adjacent comment block, then consume it once.
+    if [[ "$line" =~ ^[[:space:]]*#[[:space:]]*shellcheck[[:space:]]+source=([^[:space:]]+) ]]; then
+      source_hint="${BASH_REMATCH[1]}"
+      continue
+    fi
     if [[ "$line" =~ ^[[:space:]]*# ]]; then
       continue
     fi
@@ -37,6 +42,11 @@ script_refs() {
     local token="" base="$dir"
     if [[ "$line" =~ ^[[:space:]]*(source|\.)[[:space:]]+([^[:space:]]+) ]]; then
       token="${BASH_REMATCH[2]}"
+      if [[ -n "$source_hint" ]]; then
+        token="$source_hint"
+        # ShellCheck directives resolve against the repository root.
+        base="$root"
+      fi
     else
       local first second cmd
       read -r first second _ <<<"$line"
@@ -50,6 +60,7 @@ script_refs() {
       fi
     fi
 
+    source_hint=""
     if [[ -z "$token" ]]; then
       continue
     fi
@@ -149,6 +160,17 @@ sibling_source_line='source "${SCRIPT_DIR}/helper.sh"'
 printf '%s\n' "$sibling_source_line" >>"${SELF_TEST_WORK}/sources-sibling.sh"
 assert_no_problems "sourcing an existing sibling" \
   "${SELF_TEST_WORK}/sources-sibling.sh" "$SELF_TEST_WORK"
+
+# A dynamic source can carry a checked ShellCheck path through comment lines.
+# shellcheck disable=SC2016
+hinted_source_line='source "$(dirname "$0")/helper.sh"'
+printf '%s\n' '# shellcheck source=helper.sh' '# explanation' '# shellcheck disable=SC1091' \
+  "$hinted_source_line" > "${SELF_TEST_WORK}/hinted-source.sh"
+assert_no_problems "declared dynamic source exists" \
+  "${SELF_TEST_WORK}/hinted-source.sh" "$SELF_TEST_WORK"
+printf '%s\n' '# shellcheck source=gone.sh' "$hinted_source_line" > "${SELF_TEST_WORK}/hinted-missing.sh"
+assert_problem "declared dynamic source must exist" \
+  "${SELF_TEST_WORK}/hinted-missing.sh" "$SELF_TEST_WORK" MISSING 'gone.sh'
 
 # (b) sourcing a missing sibling is reported MISSING.
 cat >"${SELF_TEST_WORK}/sources-missing.sh" <<'EOF'

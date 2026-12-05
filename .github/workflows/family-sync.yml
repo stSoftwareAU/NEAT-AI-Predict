@@ -48,34 +48,32 @@ jobs:
 
       - name: Fetch the canonical scripts/runlib.sh from NEAT-AI-core
         env:
-          CANONICAL_URL: https://raw.githubusercontent.com/stSoftwareAU/NEAT-AI-core/Develop/scripts/runlib.sh
+          CANONICAL_URL: https://raw.githubusercontent.com/stSoftwareAU/NEAT-AI-core/Develop/scripts
         run: |
           set -euo pipefail
-          # `--fail` is what makes a fetch error an error: without it curl
-          # exits 0 having written a 404 body, and that body would be committed
-          # over the canonical copy as though it were the real thing.
-          curl --fail --silent --show-error --location \
-            --retry 3 --retry-delay 5 --max-time 60 \
-            --output "${RUNNER_TEMP}/runlib.sh" "$CANONICAL_URL"
-          if [ ! -s "${RUNNER_TEMP}/runlib.sh" ]; then
-            echo "Fetched an empty scripts/runlib.sh from ${CANONICAL_URL}" >&2
-            exit 1
-          fi
+          for script in runlib.sh cargo-build-cleanup.sh; do
+            curl --fail --silent --show-error --location \
+              --retry 3 --retry-delay 5 --max-time 60 \
+              --output "${RUNNER_TEMP}/${script}" "${CANONICAL_URL}/${script}"
+            test -s "${RUNNER_TEMP}/${script}"
+          done
 
       - name: Refresh the copy when it has drifted
         id: compare
         run: |
           set -euo pipefail
-          if cmp -s "${RUNNER_TEMP}/runlib.sh" scripts/runlib.sh; then
-            echo "OK   scripts/runlib.sh is byte-identical to NEAT-AI-core Develop"
-            echo "drifted=false" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::notice::scripts/runlib.sh has drifted from NEAT-AI-core Develop — refreshing it"
-          diff -u scripts/runlib.sh "${RUNNER_TEMP}/runlib.sh" || true
-          cp "${RUNNER_TEMP}/runlib.sh" scripts/runlib.sh
-          chmod +x scripts/runlib.sh
-          echo "drifted=true" >>"$GITHUB_OUTPUT"
+          drifted=false
+          for script in runlib.sh cargo-build-cleanup.sh; do
+            if cmp -s "${RUNNER_TEMP}/${script}" "scripts/${script}"; then
+              echo "OK scripts/${script} matches NEAT-AI-core Develop"
+            else
+              diff -u "scripts/${script}" "${RUNNER_TEMP}/${script}" || true
+              cp "${RUNNER_TEMP}/${script}" "scripts/${script}"
+              chmod +x "scripts/${script}"
+              drifted=true
+            fi
+          done
+          echo "drifted=${drifted}" >>"$GITHUB_OUTPUT"
 
       - name: Commit and push the refreshed copy
         if: >-
@@ -96,7 +94,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scripts/runlib.sh
+          git add scripts/runlib.sh scripts/cargo-build-cleanup.sh
           git commit -m "🪒 sync scripts/runlib.sh from NEAT-AI-core Develop"
           # `base64 | tr -d '\n'` rather than GNU-only `base64 -w0`, and the
           # encoded credential is masked: the runner's masker knows the secret,

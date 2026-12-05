@@ -17,7 +17,11 @@
 #              creature (see src/engine.rs).
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+if [[ "${NEAT_CARGO_CLEANUP_ROOT:-}" != "$repo_root" ]]; then
+  exec bash "$repo_root/scripts/cargo-build-cleanup.sh" "$repo_root" -- bash "$repo_root/parity/run.sh" "$@"
+fi
+
 creature="${1:-${repo_root}/../GRQ-cluster/network.json}"
 rows="${2:-2000}"
 tolerance="${3:-0.00001}"
@@ -43,7 +47,7 @@ trap 'rm -rf "${work}"' EXIT
 (
   cd "${repo_root}/parity"
   deno run --no-prompt --allow-read --allow-write --allow-run --allow-env --allow-net=jsr.io \
-    parity.ts --creature "${creature}" --binary "${repo_root}/target/release/neat_ai_predict" \
+    parity.ts --creature "${creature}" --binary "${CARGO_TARGET_DIR}/release/neat_ai_predict" \
     --rows "${rows}" --tolerance "${tolerance}" --work "${work}"
 )
 echo "✅ parity within ${tolerance}"

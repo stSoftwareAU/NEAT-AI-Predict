@@ -4,7 +4,7 @@
 # `scripts/runlib.sh` is copied byte-for-byte from NEAT-AI-core `Develop`
 # (core #680) and is never edited here, so this file asserts the contract that
 # copy owes this crate: install `neat_ai_predict` under CARGO_HOME, stamp it
-# with the crate semver, remove `target/`, and build nothing when the stamp
+# with the crate semver, remove owned output, and build nothing when the stamp
 # already matches.
 #
 # No real compile ever happens. A `cargo` shim answers `metadata`, records
@@ -94,9 +94,9 @@ JSON
   exit 0
 fi
 if [[ "\${1:-}" == "build" ]]; then
-  mkdir -p "${checkout}/target/release"
-  printf 'fabricated binary\n' >"${checkout}/target/release/${BIN_NAME}"
-  chmod +x "${checkout}/target/release/${BIN_NAME}"
+  mkdir -p "\${CARGO_TARGET_DIR:-${checkout}/target}/release"
+  printf 'fabricated binary\n' >"\${CARGO_TARGET_DIR:-${checkout}/target}/release/${BIN_NAME}"
+  chmod +x "\${CARGO_TARGET_DIR:-${checkout}/target}/release/${BIN_NAME}"
   exit 0
 fi
 echo "UNEXPECTED cargo: \$*" >&2
@@ -141,6 +141,7 @@ MANIFEST
 run_runlib() {
   local checkout="$1" cargo_home="$2" out_file="$3" err_file="$4" rc=0
   (
+    unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR NEAT_CARGO_CLEANUP_ROOT
     cd "${checkout}"
     CARGO_HOME="${cargo_home}" PATH="${SHIM_DIR}:${REAL_PATH}" \
       bash "${RUNLIB}"
@@ -148,7 +149,7 @@ run_runlib() {
   printf '%s' "${rc}"
 }
 
-echo "=== fresh install: binary, stamp, target/ removed ==="
+echo "=== fresh install: binary, stamp, owned intermediates reclaimed ==="
 CHECKOUT="${WORK_DIR}/fresh"
 CARGO_HOME_DIR="${WORK_DIR}/fresh-cargo"
 make_checkout "${CHECKOUT}"
@@ -162,10 +163,12 @@ assert_eq "the binary is installed and executable" "yes" \
   "$([[ -x "${CARGO_HOME_DIR}/bin/${BIN_NAME}" ]] && echo yes || echo no)"
 assert_eq "the stamp carries the crate version" "${VERSION}" \
   "$(cat "${CARGO_HOME_DIR}/bin/.${CRATE}.version" 2>/dev/null || echo missing)"
-assert_eq "target/ is removed after a successful install" "gone" \
+assert_eq "pre-existing operator target is preserved" "present" \
   "$([[ -d "${CHECKOUT}/target" ]] && echo present || echo gone)"
 assert_contains "the removal names the path and the bytes freed" \
-  "[${CRATE}] removed ${CHECKOUT}/target" "${WORK_DIR}/fresh.err"
+  "Rust cleanup: reclaimed" "${WORK_DIR}/fresh.err"
+assert_eq "success reclaims owned binary intermediates" "" \
+  "$(find "${CHECKOUT}/.rust-build-targets" -name "${BIN_NAME}" -print)"
 assert_eq "cargo build ran exactly once" "1" \
   "$(grep -c '^build ' "${CARGO_LOG}" || true)"
 assert_eq "the dependency graph is filtered to the rustc host" "1" \
@@ -238,6 +241,8 @@ if [[ "\${1:-}" == "metadata" ]]; then
 JSON
   exit 0
 fi
+mkdir -p "\${CARGO_TARGET_DIR}/release"
+printf partial > "\${CARGO_TARGET_DIR}/release/partial"
 echo "compile error (shim)" >&2
 exit 101
 SHIM
@@ -247,6 +252,8 @@ RC="$(run_runlib "${CHECKOUT_FAIL}" "${CARGO_HOME_FAIL}" "${WORK_DIR}/fail.out" 
 assert_eq "a failed build exits non-zero" "101" "${RC}"
 assert_eq "a failed build keeps target/" "present" \
   "$([[ -d "${CHECKOUT_FAIL}/target" ]] && echo present || echo gone)"
+assert_eq "failure reclaims owned partial output" "" \
+  "$(find "${CHECKOUT_FAIL}/.rust-build-targets" -name partial -print)"
 assert_eq "a failed build leaves the previous binary in place" "previous binary" \
   "$(cat "${CARGO_HOME_FAIL}/bin/${BIN_NAME}")"
 assert_eq "a failed build leaves the previous stamp in place" "0.0.1" \

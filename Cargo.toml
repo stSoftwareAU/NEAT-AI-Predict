@@ -28,7 +28,7 @@ neat-core = { version = "0.30", git = "https://github.com/stSoftwareAU/NEAT-AI-c
 serde = { version = "1", features = ["derive"] }
 # `float_roundtrip`: exact float parsing, as neat-core requires for creature
 # weights; enabling it here keeps one serde_json configuration in the graph.
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 sha2 = "0.10"
 # Row-parallel activation across the pool (issue #6).
 rayon = "1"

@@ -285,7 +285,7 @@ runs in the `runlib-contract` job of `family-sync.yml`.
 | --- | --- |
 | `cargo-quality.yml` | Formatting, Clippy, `cargo check`, tests, docs and `cargo deny`. A `quality` job aggregates the results. |
 | `cargo-audit.yml` | [RustSec](https://rustsec.org/) advisories, on every PR and weekly. |
-| `cargo-upgrade.yml` | Weekly `cargo update` pull request. Holds back versions under 24 hours old. |
+| `cargo-upgrade.yml` | Weekly `cargo update` pull request. Holds back versions under 24 hours old. Bumps the crate patch version when Cargo.lock changes. |
 | `shellcheck.yml` | `bash -n`, ShellCheck, and the script tests `scripts/test-script-refs.sh` (issue #29), `scripts/test-cargo-update-quarantined.sh` and `scripts/test-ci-script-tests.sh` (issue #32). |
 | `markdown-lint.yml` | markdownlint and codespell. |
 | `actionlint.yml` | Workflow YAML lint. |

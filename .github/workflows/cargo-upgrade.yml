@@ -5,6 +5,11 @@ name: Cargo Dependency Updates
 # crate version published less than VIBE_BUMP_QUARANTINE_HOURS ago, so this
 # workflow honours the same 24-hour external-dependency quarantine as
 # `renovate.json` and Dependabot's `cooldown`.
+#
+# When Cargo.lock changes, the script also bumps the crate patch version so
+# fleet hosts rebuild. create-pull-request regenerates `chore/cargo-upgrade`
+# from Develop and force-pushes it every run, so commits added to the open PR
+# by hand are replaced; change the script instead.
 
 on:
   schedule:
@@ -47,4 +52,4 @@ jobs:
           title: "chore: update Cargo dependencies"
           branch: chore/cargo-upgrade
           base: Develop
-          body: "Automated weekly `cargo update`. Versions younger than the 24-hour quarantine are held back. CI decides."
+          body: "Automated weekly `cargo update`. Versions younger than the 24-hour quarantine are held back. CI decides. When Cargo.lock changes, the crate patch version is bumped too so fleet hosts rebuild. The branch is regenerated from Develop on every run, so commits pushed to it by hand are replaced."

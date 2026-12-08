@@ -10,6 +10,12 @@
 # whole update is abandoned and Cargo.lock is restored, so nothing younger
 # than the quarantine ever reaches a pull request.
 #
+# When Cargo.lock changes, the root package's patch version is bumped in
+# Cargo.toml and in its Cargo.lock entry. CONTRIBUTING requires a bump for
+# shipped changes, and scripts/runlib.sh skips the fleet rebuild while the
+# installed version stamp matches the crate version. The cargo-upgrade branch
+# is rebuilt from Develop on every run, so a bump pushed by hand would be lost.
+#
 # Usage: scripts/cargo-update-quarantined.sh
 #
 # Environment:
@@ -18,7 +24,8 @@
 #
 # Exit codes:
 #   0 — Cargo.lock updated (or deliberately left unchanged, as reported)
-#   1 — a lookup or cargo command failed, or the hold-back did not converge
+#   1 — a lookup or cargo command failed, the hold-back did not converge, or
+#       the version bump failed
 set -euo pipefail
 
 CRATES_IO_API="${CRATES_IO_API:-https://crates.io/api/v1}"
@@ -68,7 +75,122 @@ previous_version() {
   fi
 }
 
-main() {
+# Prints field $2 (e.g. name, version) of the [package] table in manifest $1,
+# quotes stripped; prints nothing when the field is absent.
+package_field() {
+  awk -v field="$2" '
+    /^\[/ { in_package = ($0 == "[package]"); next }
+    in_package && $0 ~ ("^" field "[ \t]*=") {
+      value = $0
+      sub(/^[^=]*=[ \t]*/, "", value)
+      gsub(/"/, "", value)
+      print value
+      exit
+    }
+  ' "$1"
+}
+
+# Bumps the patch version of the root package in manifest $1 and in its
+# Cargo.lock entry $2, then prints the new version. Both rewrites are checked
+# before either file is replaced, so a failure leaves both untouched.
+bump_patch_version() {
+  local manifest="$1" lock="$2" name version new_version
+  local manifest_tmp lock_tmp manifest_hits lock_hits
+  name="$(package_field "$manifest" name)"
+  version="$(package_field "$manifest" version)"
+  if [[ -z "$name" ]]; then
+    echo "bump_patch_version: no [package] name in ${manifest}" >&2
+    return 1
+  fi
+  if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+    echo "bump_patch_version: version '${version}' in ${manifest} is not x.y.z" >&2
+    return 1
+  fi
+  new_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
+
+  # cp -p keeps the original file mode on the temporary copies.
+  manifest_tmp="$(mktemp)"
+  lock_tmp="$(mktemp)"
+  if ! cp -p "$manifest" "$manifest_tmp" || ! cp -p "$lock" "$lock_tmp"; then
+    rm -f "$manifest_tmp" "$lock_tmp"
+    echo "bump_patch_version: cannot copy ${manifest} or ${lock}; neither file changed" >&2
+    return 1
+  fi
+
+  manifest_hits="$(awk -v old="$version" -v new="$new_version" -v out="$manifest_tmp" '
+    BEGIN { hits = 0 }
+    /^\[/ { in_package = ($0 == "[package]") }
+    in_package && $0 == ("version = \"" old "\"") {
+      print ("version = \"" new "\"") > out
+      hits++
+      next
+    }
+    { print > out }
+    END { print hits }
+  ' "$manifest")" || manifest_hits=0
+
+  # Buffers each [[package]] block so the version line can be chosen by the
+  # block's name and by the absence of a source line.
+  lock_hits="$(awk -v want="$name" -v old="$version" -v new="$new_version" -v out="$lock_tmp" '
+    function finish(   i) {
+      if (pkg == want && !has_source && ver_idx > 0 && buf[ver_idx] == ("version = \"" old "\"")) {
+        buf[ver_idx] = ("version = \"" new "\"")
+        hits++
+      }
+      for (i = 1; i <= nbuf; i++) print buf[i] > out
+      nbuf = 0; pkg = ""; has_source = 0; ver_idx = 0
+    }
+    BEGIN { hits = 0; nbuf = 0 }
+    /^\[\[package\]\]$/ { finish() }
+    {
+      buf[++nbuf] = $0
+      if ($0 ~ /^name = /) { pkg = $0; sub(/^name = "/, "", pkg); sub(/"$/, "", pkg) }
+      if ($0 ~ /^source = /) has_source = 1
+      if ($0 ~ /^version = / && ver_idx == 0) ver_idx = nbuf
+    }
+    END { finish(); print hits }
+  ' "$lock")" || lock_hits=0
+
+  if [[ "$manifest_hits" -ne 1 ]]; then
+    rm -f "$manifest_tmp" "$lock_tmp"
+    echo "bump_patch_version: expected one [package] version = \"${version}\" in ${manifest}, found ${manifest_hits}; neither file changed" >&2
+    return 1
+  fi
+  if [[ "$lock_hits" -ne 1 ]]; then
+    rm -f "$manifest_tmp" "$lock_tmp"
+    echo "bump_patch_version: expected one root entry ${name} ${version} in ${lock}, found ${lock_hits}; neither file changed" >&2
+    return 1
+  fi
+  # Called as `x="$(bump_patch_version ...)" || ...`, so errexit is off here:
+  # each move is checked explicitly.
+  if ! mv "$manifest_tmp" "$manifest"; then
+    rm -f "$manifest_tmp" "$lock_tmp"
+    echo "bump_patch_version: cannot replace ${manifest}; neither file changed" >&2
+    return 1
+  fi
+  if ! mv "$lock_tmp" "$lock"; then
+    rm -f "$lock_tmp"
+    echo "bump_patch_version: bumped ${manifest} but could not update ${lock}; the two files are now out of step" >&2
+    return 1
+  fi
+  echo "$new_version"
+}
+
+# Bumps the crate version when the update changed the lockfile. Arguments:
+# original lockfile, manifest, lockfile.
+bump_if_lock_changed() {
+  local original="$1" manifest="$2" lock="$3" version new_version
+  version="$(package_field "$manifest" version)"
+  if cmp -s "$original" "$lock"; then
+    echo "Cargo.lock is unchanged; the crate version stays at ${version}."
+    return 0
+  fi
+  new_version="$(bump_patch_version "$manifest" "$lock")" || return 1
+  echo "Cargo.lock changed; bumped the crate version from ${version} to ${new_version} in ${manifest} and ${lock}."
+}
+
+# Runs the quarantined cargo update and leaves Cargo.lock updated, or restored.
+update_lockfile() {
   local hours="${VIBE_BUMP_QUARANTINE_HOURS:-24}"
   if ! [[ "$hours" =~ ^[0-9]+$ ]]; then
     echo "VIBE_BUMP_QUARANTINE_HOURS must be a whole number of hours, got '$hours'" >&2
@@ -119,6 +241,11 @@ main() {
   echo "Holding back quarantined versions did not converge after ${MAX_ROUNDS} rounds." >&2
   cp "$original" Cargo.lock
   exit 1
+}
+
+main() {
+  update_lockfile "$@"
+  bump_if_lock_changed "$ORIGINAL_LOCK" Cargo.toml Cargo.lock
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

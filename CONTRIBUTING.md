@@ -22,7 +22,8 @@ this guide covers the habits for raising a change.
   what changed.
 - Docs-only and CI-config-only changes do not need a version bump; anything
   that changes the shipped binary or library bumps the patch version in
-  `Cargo.toml` (and `Cargo.lock`).
+  `Cargo.toml` (and `Cargo.lock`). The weekly `cargo-upgrade.yml` pull request
+  does this bump itself (via `scripts/cargo-update-quarantined.sh`).
 
 ## Coding standards
 

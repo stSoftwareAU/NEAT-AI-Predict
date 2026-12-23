@@ -2,6 +2,16 @@ name: Markdown Lint
 
 # Lints every Markdown file against `.markdownlint-cli2.jsonc` and checks
 # spelling across the repository with codespell (`scripts/spell-check.sh`).
+#
+# The Markdown lint is NEAT-AI-core's composite action (NEAT-AI-core#1079): it
+# checks the repository out without persisted credentials, sets up an exact
+# patched Node, installs one exact markdownlint-cli2 with `--ignore-scripts`
+# and runs it against this repository's own `.markdownlint-cli2.jsonc`. The
+# job keeps its own key, so its status check name is unchanged. The action is
+# pinned to a 40-character core commit SHA, like every other action here,
+# because the organisation requires SHA-pinned actions; moving the family lint
+# forward means moving that SHA. The action's own `uses:` are SHA-pinned in
+# core.
 
 on:
   pull_request:
@@ -21,22 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Nothing here pushes, so the job token must not be left behind
-          # in .git/config where a later step could read it.
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "lts/*"
-      # Pinned to an exact version so the install sits inside the 24h
-      # dependency quarantine — a `run:` install is not a manifest, so no
-      # dependency manager governs it. `--ignore-scripts` keeps install-time
-      # lifecycle scripts off the runner.
-      - name: Install markdownlint-cli2
-        run: npm install -g --ignore-scripts markdownlint-cli2@0.23.2
-      - name: Run markdownlint-cli2
-        run: markdownlint-cli2
+      # NEAT-AI-core#1079: the family's one Markdown lint lives in core. It is
+      # pinned to a core commit because the organisation requires SHA-pinned
+      # actions; moving the lint forward means moving this SHA.
+      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint@ed07dd6049a9a8a080e7cbf712a879c1082f6478 # NEAT-AI-core Develop 2026-12-23
 
   spelling:
     runs-on: ubuntu-latest
@@ -45,7 +43,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Exact version for the same reason as markdownlint-cli2 above.
+      # Pinned to an exact version so the install sits inside the 24h
+      # dependency quarantine — a `run:` install is not a manifest, so no
+      # dependency manager governs it.
       - name: Install codespell
         run: pipx install codespell==2.4.2
       - name: Run codespell

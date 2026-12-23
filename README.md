@@ -287,7 +287,7 @@ runs in the `runlib-contract` job of `family-sync.yml`.
 | `cargo-audit.yml` | [RustSec](https://rustsec.org/) advisories, on every PR and weekly. |
 | `cargo-upgrade.yml` | Weekly `cargo update` pull request. Holds back versions under 24 hours old. Bumps the crate patch version when Cargo.lock changes. |
 | `shellcheck.yml` | `bash -n`, ShellCheck, and the script tests `scripts/test-script-refs.sh` (issue #29), `scripts/test-cargo-update-quarantined.sh` and `scripts/test-ci-script-tests.sh` (issue #32). |
-| `markdown-lint.yml` | markdownlint, through NEAT-AI-core's family action `stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint@Develop` (NEAT-AI-core#1079), and codespell. |
+| `markdown-lint.yml` | markdownlint, through NEAT-AI-core's family action `stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint`, pinned to a core commit SHA (NEAT-AI-core#1079), and codespell. |
 | `actionlint.yml` | Workflow YAML lint. |
 | `gitleaks.yml` | Secret scanning of the PR's commits. |
 | `semgrep.yml` | [Static application security testing (SAST)](https://en.wikipedia.org/wiki/Static_application_security_testing). |
@@ -297,9 +297,10 @@ runs in the `runlib-contract` job of `family-sync.yml`.
 | `family-sync.yml` | `family-sync`: `scripts/runlib.sh` byte-identical to NEAT-AI-core `Develop`, refreshed onto the PR branch when it drifts. `runlib-contract`: `scripts/test-runlib.sh`. |
 
 Every third-party action is pinned to a full commit SHA, with its version in
-a trailing comment. NEAT-AI-core's family Markdown lint action is called at
-`@Develop`, so a bump there is one change for the whole family; its own
-actions are SHA-pinned in core. Downloaded binaries are pinned by version and SHA-256.
+a trailing comment. NEAT-AI-core's family Markdown lint action is pinned to a
+core commit SHA in the same way (its comment names the Develop commit date, as
+core has no release tags); moving the family lint forward means moving that
+SHA. Downloaded binaries are pinned by version and SHA-256.
 Dependabot (`.github/dependabot.yml`) and Renovate (`renovate.json`) keep
 the pins and crates current. Both quarantine new external releases; see
 [SECURITY.md](./SECURITY.md).

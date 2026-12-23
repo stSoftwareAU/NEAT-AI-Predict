@@ -298,9 +298,9 @@ runs in the `runlib-contract` job of `family-sync.yml`.
 
 Every third-party action is pinned to a full commit SHA, with its version in
 a trailing comment. NEAT-AI-core's family Markdown lint action is pinned to a
-core commit SHA in the same way (its comment names the Develop commit date, as
-core has no release tags); moving the family lint forward means moving that
-SHA. Downloaded binaries are pinned by version and SHA-256.
+core commit SHA in the same way: its comment names the core release that SHA
+is, so Dependabot moves both to each new core release (NEAT-AI-core#1081).
+Downloaded binaries are pinned by version and SHA-256.
 Dependabot (`.github/dependabot.yml`) and Renovate (`renovate.json`) keep
 the pins and crates current. Both quarantine new external releases; see
 [SECURITY.md](./SECURITY.md).

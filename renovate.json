@@ -8,8 +8,7 @@
     {
       "description": "Internal stSoftwareAU packages bypass the external quarantine so they update immediately.",
       "matchPackageNames": ["/^stSoftwareAU\\//"],
-      "matchSourceUrls": ["https://github.com/stSoftwareAU/**"],
-      "minimumReleaseAge": false
+      "minimumReleaseAge": null
     }
   ]
 }

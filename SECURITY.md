@@ -78,7 +78,7 @@ immediately. Security updates are not delayed by either setting.
 When a vulnerability is under active exploitation and the fix is younger than
 the quarantine window, a maintainer may bypass the quarantine for that one
 package — by merging the security update pull request directly, or by adding a
-temporary `packageRules` entry with `"minimumReleaseAge": false` for that
+temporary `packageRules` entry with `"minimumReleaseAge": null` for that
 package. Record the bypass and its reason in the pull request, and remove the
 temporary rule once the window has passed.
 

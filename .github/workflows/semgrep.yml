@@ -2,7 +2,8 @@ name: Semgrep
 
 # Static application security testing (SAST) on every pull request. The
 # container image is pinned by tag *and* immutable digest: Docker resolves the
-# digest, and the tag beside it is what an update tool bumps from.
+# digest, and the tag beside it is what an update tool bumps from. The job gets no
+# SEMGREP_APP_TOKEN: `semgrep ci` refuses `--config` when that token is set.
 
 on:
   pull_request:
@@ -30,5 +31,3 @@ jobs:
           # in .git/config where a later step could read it.
           persist-credentials: false
       - run: semgrep ci --config p/default
-        env:
-          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}

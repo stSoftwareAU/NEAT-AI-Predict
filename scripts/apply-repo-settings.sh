@@ -98,4 +98,4 @@ for id in $(gh api "repos/${SOURCE}/rulesets" --jq '.[].id' </dev/null); do
 done
 
 echo "Settings from ${SOURCE} applied to ${TARGET}."
-echo "Not copied (values are not readable): secrets GITLEAKS_LICENSE, SEMGREP_APP_TOKEN, ACTIONS_PUSH — set them on ${TARGET} where the organisation does not already provide them."
+echo "Not copied (values are not readable): secrets GITLEAKS_LICENSE, ACTIONS_PUSH — set them on ${TARGET} where the organisation does not already provide them."

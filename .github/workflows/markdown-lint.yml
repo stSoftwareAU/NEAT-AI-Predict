@@ -44,10 +44,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Pinned to an exact version so the install sits inside the 24h
-      # dependency quarantine — a `run:` install is not a manifest, so no
-      # dependency manager governs it.
+      # Pinned by hash, so the install is the reviewed release whatever PyPI
+      # serves. Renovate moves the pin (`renovate.json`).
       - name: Install codespell
-        run: pipx install codespell==2.4.2
+        run: pip install --user --require-hashes -r .github/requirements/codespell-requirements.txt
       - name: Run codespell
         run: ./scripts/spell-check.sh

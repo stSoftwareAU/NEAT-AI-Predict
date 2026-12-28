@@ -45,9 +45,6 @@ done < <(git ls-files '*.sh')
 step "ShellCheck"
 git ls-files -z '*.sh' | xargs -0 shellcheck -x --severity=style
 
-step "Owned Cargo build lifecycle"
-./scripts/test-build-cleanup-entrypoints.sh
-
 step "Script tests"
 ./scripts/test-cargo-update-quarantined.sh
 

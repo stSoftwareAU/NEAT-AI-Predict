@@ -37,8 +37,9 @@ to core and is not used by Predict.
 If this update needs rollback, revert its dependency and package-version
 changes through the normal release process. Preserve the engine identity in
 existing output manifests; never relabel an old run as a different engine.
-The on-demand TypeScript parity harness remains a separate reference check;
-its dependency will be synchronised after the TypeScript cutover is released.
+At the time of this dependency update, the on-demand TypeScript parity
+harness was a separate reference check, awaiting the TypeScript cutover.
+Current reference checks use stored TypeScript answers under `tests/fixtures/`.
 
 ## Verification
 

@@ -1,0 +1,57 @@
+{
+  "input": 3,
+  "output": 2,
+  "forwardOnly": true,
+  "neurons": [
+    {
+      "type": "hidden",
+      "uuid": "h",
+      "bias": 0.1,
+      "squash": "TANH"
+    },
+    {
+      "type": "output",
+      "uuid": "output-0",
+      "bias": -0.2,
+      "squash": "IDENTITY"
+    },
+    {
+      "type": "output",
+      "uuid": "output-1",
+      "bias": 0.3,
+      "squash": "LOGISTIC"
+    }
+  ],
+  "synapses": [
+    {
+      "fromUUID": "input-0",
+      "toUUID": "h",
+      "weight": 0.5
+    },
+    {
+      "fromUUID": "input-1",
+      "toUUID": "h",
+      "weight": -1.25
+    },
+    {
+      "fromUUID": "h",
+      "toUUID": "output-0",
+      "weight": 2.0
+    },
+    {
+      "fromUUID": "input-2",
+      "toUUID": "output-0",
+      "weight": 0.75
+    },
+    {
+      "fromUUID": "h",
+      "toUUID": "output-1",
+      "weight": -0.8
+    },
+    {
+      "fromUUID": "input-2",
+      "toUUID": "output-1",
+      "weight": 1.5
+    }
+  ]
+}

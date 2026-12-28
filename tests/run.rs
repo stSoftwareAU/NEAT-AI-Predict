@@ -13,6 +13,7 @@ use common::{ArchiveBuilder, CREATURE, TempDir, creature_output, row, write_crea
 use neat_ai_predict::PredictRequest;
 use neat_ai_predict::output::{OutputError, PartitionIndex, RunManifest};
 use neat_ai_predict::run::{RunError, run};
+use serde::Deserialize;
 
 fn request(tmp: &TempDir, b: &ArchiveBuilder, creature: &str) -> PredictRequest {
     PredictRequest {
@@ -174,4 +175,121 @@ fn a_corrupt_shard_fails_the_run_and_leaves_no_output() {
         .filter_map(Result::ok)
         .any(|e| e.file_name().to_string_lossy().contains(".partial-"));
     assert!(!leftovers, "a failed run cleans up its staging directory");
+}
+
+const PARITY_TOLERANCE: f64 = 0.00001;
+
+fn compare_outputs(label: &str, actual: &[f64], expected: &[f64]) -> Result<(), String> {
+    if actual.len() != expected.len() {
+        return Err(format!(
+            "{label}: output count {}, expected {}",
+            actual.len(),
+            expected.len()
+        ));
+    }
+    for (output, (&got, &want)) in actual.iter().zip(expected).enumerate() {
+        if !got.is_finite() || !want.is_finite() {
+            return Err(format!(
+                "{label} output {output}: non-finite value: Rust {got}, TypeScript {want}"
+            ));
+        }
+        let difference = (got - want).abs();
+        if difference > PARITY_TOLERANCE {
+            return Err(format!(
+                "{label} output {output}: Rust {got}, TypeScript {want}, difference {difference} exceeds {PARITY_TOLERANCE}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+struct TypeScriptAnswers {
+    rows: Vec<TypeScriptRow>,
+}
+
+#[derive(Deserialize)]
+struct TypeScriptRow {
+    symbol: String,
+    date: String,
+    inputs: Vec<f32>,
+    outputs: Vec<f64>,
+}
+
+#[test]
+fn predictions_match_stored_typescript_answers() {
+    let answers: TypeScriptAnswers =
+        serde_json::from_str(include_str!("fixtures/typescript-answers.json")).unwrap();
+    assert!(!answers.rows.is_empty());
+    let tmp = TempDir::new("typescript-parity");
+    let mut archive = ArchiveBuilder::new(&tmp.0, 3);
+    let rows: Vec<_> = answers
+        .rows
+        .iter()
+        .map(|r| row(&r.symbol, &r.date, &r.inputs))
+        .collect();
+    archive.publish("typescript", &rows);
+    let summary = run(
+        &request(
+            &tmp,
+            &archive,
+            include_str!("fixtures/typescript-creature.json"),
+        ),
+        &quiet,
+    )
+    .unwrap();
+    assert_eq!(summary.manifest.row_count, answers.rows.len());
+    assert_eq!(summary.manifest.identity.output_count, 2);
+    assert!(summary.manifest.refused.is_empty());
+    let mut compared = 0;
+    for partition in &summary.manifest.partitions {
+        let (index, values) = read_outputs(&tmp.0.join("predictions"), &partition.path);
+        assert_eq!(values.len(), index.rows.len() * 2);
+        for r in &index.rows {
+            let expected = answers
+                .rows
+                .iter()
+                .find(|e| e.symbol == r.symbol && e.date == r.date)
+                .unwrap();
+            assert_eq!(expected.outputs.len(), 2);
+            let offset = r.row * 2;
+            compare_outputs(
+                &format!("{}@{}", r.symbol, r.date),
+                &values[offset..offset + 2],
+                &expected.outputs,
+            )
+            .unwrap();
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, answers.rows.len());
+}
+
+#[test]
+fn parity_comparison_accepts_the_boundary_and_rejects_larger_differences() {
+    for delta in [0.0, 0.000005, 0.00001] {
+        for sign in [-1.0, 1.0] {
+            assert_eq!(compare_outputs("row", &[sign * delta], &[0.0]), Ok(()));
+        }
+    }
+    for delta in [-0.000010001, 0.000010001] {
+        let err = compare_outputs("row", &[0.0, delta], &[0.0, 0.0]).unwrap_err();
+        assert!(err.starts_with("row output 1:"), "{err}");
+        assert!(err.contains("exceeds 0.00001"), "{err}");
+    }
+}
+
+#[test]
+fn parity_comparison_rejects_non_finite_values_and_wrong_counts() {
+    assert_eq!(compare_outputs("row", &[0.5], &[0.5]), Ok(()));
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for (actual, expected) in [(value, 0.5), (0.5, value), (value, value)] {
+            let err = compare_outputs("row", &[actual], &[expected]).unwrap_err();
+            assert!(err.starts_with("row output 0: non-finite value"), "{err}");
+        }
+    }
+    for actual in [vec![], vec![0.5, 0.5]] {
+        let err = compare_outputs("row", &actual, &[0.5]).unwrap_err();
+        assert!(err.contains("output count"), "{err}");
+    }
 }

@@ -112,6 +112,13 @@ The archive format is owned by GRQ and specified in its
   `neat-core`'s batched SIMD kernel was measured too, and agreed less
   (1 654 / 2 000, max 2.4e-6).
 
+`cargo test --test run predictions_match_stored_typescript_answers` checks a
+made-up forward-only creature against stored `@stsoftware/neat-ai` 7.0.48
+answers at absolute tolerance 0.00001. The public-library test reads a fixture
+archive and checks every written output, its count and finite values. It runs
+in ordinary Cargo CI without Deno. The creature, rows and generation provenance
+are in [tests/fixtures/](./tests/fixtures/README.md).
+
 ### Output
 
 The output layout is GRQ's prediction cache
@@ -157,7 +164,6 @@ archive is minutes. Re-measure with:
 
 ```bash
 cargo bench --bench predict -- --creature ../GRQ-cluster/network.json
-./parity/run.sh ../GRQ-cluster/network.json 20000
 ```
 
 ## Installing on a fleet host
@@ -173,10 +179,9 @@ at all. A failed install leaves the previously installed binary and its stamp
 untouched. Delete the stamp to force a rebuild; there is
 no force flag.
 
-`quality.sh` and `parity/run.sh` use the same canonical
-`scripts/cargo-build-cleanup.sh` lifecycle wrapper. Default builds use isolated,
-locked checkout-local targets; parity retains its executable until comparison
-finishes. Caller-provided Cargo targets and configured shared caches are kept,
+`quality.sh` uses the canonical `scripts/cargo-build-cleanup.sh` lifecycle
+wrapper. Default builds use isolated, locked checkout-local targets.
+Caller-provided Cargo targets and configured shared caches are kept,
 with the reason logged. A later safe run reclaims bounded abandoned owned output;
 active builds, installed binaries, toolchains and data are preserved. Direct
 operator `cargo` commands remain operator-owned and are not swept automatically.
@@ -327,7 +332,7 @@ the template's settings change.
 | `build.rs` | Records the resolved `neat-core` version and commit from `Cargo.lock`. |
 | `tests/` | Public-API tests against GRQ-format fixture archives, run in process. |
 | `benches/predict.rs` | On-demand activation throughput benchmark. |
-| `parity/` | On-demand parity harness against `@stsoftware/neat-ai` (Deno). |
+| `tests/fixtures/` | Made-up creature and rows with stored TypeScript predictions and generation provenance. |
 | `scripts/runlib.sh` | Canonical NEAT-AI-core install script (do not edit here). |
 | `scripts/test-runlib.sh` | Contract tests for that copy, with a `cargo` shim. |
 | `scripts/` | Other shell helpers (quarantined `cargo update`, spelling, repository settings) and their tests. |

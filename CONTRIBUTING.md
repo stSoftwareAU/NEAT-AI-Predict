@@ -64,11 +64,11 @@ seam (an environment reader, a clock, a directory handed in by the caller)
 instead. A test that cannot meet these rules is an integration test or a
 benchmark.
 
-Current integration harnesses and benchmarks:
+Current reference tests and benchmarks:
 
 | Kind | Command | What it proves |
 | --- | --- | --- |
-| Integration | `./parity/run.sh [creature.json] [rows] [tolerance]` | Predictions agree with `@stsoftware/neat-ai`'s `creature.activate` (needs Deno and jsr.io; defaults to `../GRQ-cluster/network.json`). Fails when a prerequisite is missing. |
+| Unit | `cargo test --test run` | Public-library predictions agree with stored `@stsoftware/neat-ai` 7.0.48 answers at absolute tolerance 0.00001. Uses made-up creature and rows in `tests/fixtures/`; no Deno or network needed. Includes comparison boundary, count and non-finite checks. |
 | Benchmark | `cargo bench --bench predict [-- --creature <json>] [-- --rows N]` | Activation rows/s on one thread and on the whole pool. |
 
 The tests under `tests/` build GRQ-format archives in private temporary

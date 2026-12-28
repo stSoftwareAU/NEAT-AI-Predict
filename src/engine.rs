@@ -17,7 +17,8 @@
 //! native `libm` against JavaScript `Math` in WASM, about 3e-7 relative. The
 //! scalar kernel is also the one `neat-core`'s own `activate` uses, so the bulk
 //! path here is bit-identical to `neat-core`'s reference activation.
-//! `parity/run.sh` re-measures this against neat-ai.
+//! `tests/run.rs` checks a made-up creature against stored neat-ai 7.0.48
+//! answers at absolute tolerance 0.00001, without Deno at test time.
 //!
 //! Contract rules — each refusal is typed, none is defaulted:
 //!

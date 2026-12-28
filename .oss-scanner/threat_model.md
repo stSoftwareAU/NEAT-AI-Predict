@@ -36,8 +36,8 @@ Most important:
   report a `neat-core` root cause against that repository as well;
 - `src/run.rs`: the rayon fan-out and the non-finite-output accounting.
 
-The crate denies `unsafe_code`. Lower priority: `benches/`, the Deno parity
-harness under `parity/`, and `scripts/`, which are maintainer tooling.
+The crate denies `unsafe_code`. Lower priority: `benches/` and `scripts/`,
+which are maintainer tooling.
 
 ## How to exercise it
 

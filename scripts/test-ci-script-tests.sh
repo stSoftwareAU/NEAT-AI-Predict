@@ -163,6 +163,18 @@ assert_eq "one covered, one not prints the uncovered one" \
   "${prefix}/test-beta.sh" \
   "$(uncovered_script_tests "${SELF_TEST_WORK}/b")"
 
+# Retiring a harness must remove its local gate invocation as well as CI.
+sed '/test-beta/d' "${SELF_TEST_WORK}/a/.github/workflows/ci.yml" >"${SELF_TEST_WORK}/a/ci.tmp"
+mv "${SELF_TEST_WORK}/a/ci.tmp" "${SELF_TEST_WORK}/a/.github/workflows/ci.yml"
+assert_eq "retiring only the CI invocation leaves the local test uncovered" \
+  "${prefix}/test-beta.sh" \
+  "$(uncovered_script_tests "${SELF_TEST_WORK}/a")"
+sed '/test-beta/d' "${SELF_TEST_WORK}/a/quality.sh" >"${SELF_TEST_WORK}/a/quality.tmp"
+mv "${SELF_TEST_WORK}/a/quality.tmp" "${SELF_TEST_WORK}/a/quality.sh"
+assert_eq "retiring both invocations keeps the remaining test covered" \
+  "" \
+  "$(uncovered_script_tests "${SELF_TEST_WORK}/a")"
+
 # (c) negative: covered only by a workflow triggered on push/schedule, not
 # pull_request.
 mkdir -p "${SELF_TEST_WORK}/c/.github/workflows"

@@ -44,9 +44,10 @@ Closes #89.
 - The first gate attempt stopped at missing `cargo-audit`. Installing CI's
   pinned 0.22.2 and adding its install directory to the command's PATH allowed
   the complete gate to pass.
-- Independent reviewer agents were not dispatched: this executor assignment
-  explicitly says “Do not delegate”. The assessments below are local checks,
-  not independent reviewer verdicts.
+- Independent Spec and Standards reviewers assessed the Develop-to-HEAD diff
+  in this retry. The Spec reviewer received only the diff and issue body; the
+  Standards reviewer received the diff and checked for `CODING-STANDARDS.md`,
+  which is absent. Their verdicts and input limitations are recorded below.
 
 ## Evidence
 
@@ -66,25 +67,60 @@ flowchart LR
 
 ## Acceptance Criteria
 
-Self-assessment; no independent-review provenance is claimed.
+<!-- vibe-spec-review inputs="diff+issue-body" -->
 
-- **met** — The test runs in CI without Deno and refuses a change larger than
-  the tolerance. — evidence: `tests/run.rs::predictions_match_stored_typescript_answers`,
+- **partial** — The test runs in CI without Deno and refuses a change larger
+  than the tolerance. — evidence:
+  `tests/run.rs::predictions_match_stored_typescript_answers`,
+  `tests/run.rs::compare_outputs` and
   `tests/run.rs::parity_comparison_accepts_the_boundary_and_rejects_larger_differences`
-  and the existing Cargo test job in `.github/workflows/cargo-quality.yml`.
+  — reviewer: partial — reason: the reviewer verified embedded fixtures, the
+  public Rust API call, finite-value and count checks, and rejection above
+  0.00001; the unchanged `.github/workflows/cargo-quality.yml` was outside the
+  permitted diff, so its Cargo invocation and CI failure were not independently
+  verified.
 - **met** — The stored creature and rows come from a public repository or are
   made up. — evidence: `tests/fixtures/typescript-creature.json`,
-  `tests/fixtures/typescript-answers.json` and generation provenance in
-  `tests/fixtures/README.md`.
+  `tests/fixtures/typescript-answers.json` and `tests/fixtures/README.md`
+  — reviewer: met.
+- **met** — Store the TypeScript answers and producing package version.
+  — evidence: `tests/fixtures/typescript-answers.json` and
+  `tests/fixtures/README.md` — reviewer: met — reason: version 7.0.48 and the
+  generation source establish documented provenance; the reviewer did not
+  independently rerun generation.
+- **met** — Delete `parity/`. — evidence: deleted `parity/deno.json`,
+  `parity/deno.lock`, `parity/parity.ts` and `parity/run.sh`
+  — reviewer: met — reason: associated references were updated; the retired
+  cleanup test exclusively exercised the removed caller, supporting removal
+  of both gate invocations.
+- **unrequested** — Additional related maintenance: two harness-retirement
+  cases and the implementation report. — evidence:
+  `scripts/test-ci-script-tests.sh` and
+  `docs/archive/pr-summaries/pr-summary-89.md` — reviewer: unrequested
+  — reason: the cases extend the existing validator beyond the explicit
+  fixture/test replacement; this report records implementation and validation.
+  The reviewer identified no unrelated substantive change or production
+  behaviour change in the diff.
 
 ## Standards Review
 
-Local review only; independent sub-agent review was prohibited by the executor
-assignment. Checked fixture provenance, finite-value refusal, tolerance edges,
-output counts, existing assertion preservation, documentation references and
-scope. No new production API or dependency was introduced. The staged hidden
-paths were `.github/workflows/shellcheck.yml` and the already re-allowed
-`.oss-scanner/threat_model.md`.
+<!-- vibe-standards-review inputs="diff+CODING-STANDARDS.md" -->
+
+- **clean** — No standards breach demonstrated by the permitted diff. Checked
+  `tests/run.rs` additions: one shared tolerance comparator, explicit count
+  and finite-value refusal, boundary and rejection tests, descriptive names,
+  and no production API changes. Checked fixture documentation and JSON
+  additions for consistency with the stored-reference approach.
+- **clean** — Checked `CONTRIBUTING.md` changes, documentation updates and
+  cleanup-test retirement. The removed shell test exclusively exercised the
+  deleted `parity/run.sh`; both gate invocations were removed together. No
+  unrelated gate relaxation is visible. The complete unit-test classification
+  rules are outside the supplied diff, so the new “Unit” label cannot be fully
+  certified.
+- **clean** — Review limitation: the reviewer independently confirmed that
+  `CODING-STANDARDS.md` is absent. Compliance with that document cannot be
+  certified. No substitute files or external sources were consulted, and
+  author review and test-pass claims were not treated as evidence.
 
 ## Test Plan
 
@@ -127,9 +163,10 @@ Results on implementation commit `da81398`:
 
 ## Merge verification
 
-GitHub CI and routine independent review remain pending. No push or PR creation
+Independent Spec and Standards review completed in this retry, with the input
+limitations recorded above. GitHub CI remains pending. No push or PR creation
 was assigned to this executor pass.
 
-Not checked: independent reviewer agents (delegation prohibited), GitHub CI and
-production creatures. Remaining limitation: the stored reference covers one
-small forward-only creature, not the full TypeScript activation catalogue.
+Not checked: GitHub CI and production creatures. Remaining limitation: the
+stored reference covers one small forward-only creature, not the full
+TypeScript activation catalogue.

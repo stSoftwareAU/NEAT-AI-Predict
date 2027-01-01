@@ -24,4 +24,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@02b576d512f8c638f9839d4ab398fdd2267a1e5b  # v0.48.5
+      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@abb24d372963153100ef53f6a59fb526aba66614  # v0.51.10

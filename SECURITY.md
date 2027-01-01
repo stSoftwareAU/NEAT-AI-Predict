@@ -70,17 +70,16 @@ the next change.
 ## Dependency quarantine and emergency bumps
 
 Newly published external releases are quarantined for at least 24 hours
-before a routine update proposes them: `renovate.json` sets
-`minimumReleaseAge` to `24 hours` and `.github/dependabot.yml` sets a 7-day
-`cooldown`. Internal `stSoftwareAU/*` packages are exempt and update
+before a routine update proposes them: `cargo-upgrade.yml` holds back crates
+for 24 hours, and `.github/dependabot.yml` sets a 7-day `cooldown` for GitHub
+Actions and codespell. Internal `stSoftwareAU/*` packages are exempt and update
 immediately. Security updates are not delayed by either setting.
 
 When a vulnerability is under active exploitation and the fix is younger than
 the quarantine window, a maintainer may bypass the quarantine for that one
-package — by merging the security update pull request directly, or by adding a
-temporary `packageRules` entry with `"minimumReleaseAge": null` for that
-package. Record the bypass and its reason in the pull request, and remove the
-temporary rule once the window has passed.
+package — by merging the security update pull request directly, or, where there
+is none, by raising the bump by hand (`cargo update -p <crate> --precise
+<version>`). Record the bypass and its reason in the pull request.
 
 ## Escalation
 

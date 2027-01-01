@@ -5,8 +5,7 @@
 # dependency, independent of the CI schedule. Routine version bumps are
 # quarantined by `cooldown` (security updates ignore it), except our own
 # `stSoftwareAU/*` modules: a new release is how a fix reaches this repository
-# (NEAT-AI-Backpropagation#261). `renovate.json` carries the matching 24-hour
-# `minimumReleaseAge` for the fleet's quarantine audit.
+# (NEAT-AI-Backpropagation#261).
 #
 # Cargo *version* updates are disabled (`open-pull-requests-limit: 0`) because
 # `.github/workflows/cargo-upgrade.yml` already raises one quarantined weekly
@@ -26,7 +25,10 @@ updates:
       default-days: 7
 
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      # `/` is where the updater looks for `.github/workflows/`.
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -42,3 +44,14 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action/*"
+
+  # The hash-pinned codespell.
+  - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7

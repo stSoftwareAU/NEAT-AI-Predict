@@ -306,8 +306,8 @@ a trailing comment. NEAT-AI-core's family Markdown lint action is pinned to a
 core commit SHA in the same way: its comment names the core release that SHA
 is, so Dependabot moves both to each new core release (NEAT-AI-core#1081).
 Downloaded binaries are pinned by version and SHA-256.
-Dependabot (`.github/dependabot.yml`) and Renovate (`renovate.json`) keep
-the pins and crates current. Both quarantine new external releases; see
+Dependabot (`.github/dependabot.yml`) keeps the actions and codespell current,
+and `cargo-upgrade.yml` the crates. Both quarantine new external releases; see
 [SECURITY.md](./SECURITY.md).
 
 ## Repository settings

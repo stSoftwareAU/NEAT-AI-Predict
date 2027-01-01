@@ -2,9 +2,9 @@ name: Cargo Dependency Updates
 
 # Weekly `cargo update` of Cargo.lock, raised as a pull request so the normal
 # CI gates judge it. `scripts/cargo-update-quarantined.sh` holds back any
-# crate version published less than VIBE_BUMP_QUARANTINE_HOURS ago, so this
-# workflow honours the same 24-hour external-dependency quarantine as
-# `renovate.json` and Dependabot's `cooldown`.
+# crate version published less than VIBE_BUMP_QUARANTINE_HOURS ago, so a
+# new release is never adopted on the day it comes out. Dependabot's `cooldown`
+# does the same for GitHub Actions and codespell.
 #
 # When Cargo.lock changes, the script also bumps the crate patch version so
 # fleet hosts rebuild. create-pull-request regenerates `chore/cargo-upgrade`

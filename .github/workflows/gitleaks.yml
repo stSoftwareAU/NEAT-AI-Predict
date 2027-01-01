@@ -28,4 +28,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/gitleaks@b5dda65a4b072547b12a7beb50cd154adf21f489  # v0.50.14
+      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/gitleaks@abb24d372963153100ef53f6a59fb526aba66614  # v0.51.10
